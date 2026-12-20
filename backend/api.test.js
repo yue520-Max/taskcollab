@@ -1,7 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp } from './src/app.js';
-import { summarize } from './src/routes/ai.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// 每个测试进程用独立临时数据文件，避免与真实数据或其他测试相互干扰。
+const TMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'taskboard-test-'));
+process.env.DATA_FILE = path.join(TMP_DIR, 'db.json');
+process.env.JWT_SECRET = 'test-secret';
+
+const { createApp } = await import('./src/app.js');
+const { summarize } = await import('./src/routes/ai.js');
+
+let seq = 0;
+const uniqueEmail = (prefix) => `${prefix}${Date.now()}-${seq++}@test.com`;
 
 async function withServer(fn) {
   const server = createApp().listen(0);
@@ -33,7 +45,7 @@ test('GET /health 返回 { status: ok }', async () => {
 
 test('注册 + 登录：错误密码被拒绝', async () => {
   await withServer(async (base) => {
-    const email = `u${Date.now()}@test.com`;
+    const email = uniqueEmail('u');
     const reg = await register(base, email);
     assert.ok(reg.token, '注册应返回 token');
 
@@ -58,7 +70,7 @@ test('任务 CRUD：未登录被拒，登录后增删改查', async () => {
     const anon = await fetch(`${base}/api/tasks`);
     assert.equal(anon.status, 401, '未登录访问任务应 401');
 
-    const { token } = await register(base, `t${Date.now()}@test.com`);
+    const { token } = await register(base, uniqueEmail('t'));
     const h = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
     const created = await fetch(`${base}/api/tasks`, {
@@ -85,8 +97,8 @@ test('任务 CRUD：未登录被拒，登录后增删改查', async () => {
 
 test('数据隔离：A 账号看不到 B 账号的任务', async () => {
   await withServer(async (base) => {
-    const a = await register(base, `a${Date.now()}@test.com`);
-    const b = await register(base, `b${Date.now()}@test.com`);
+    const a = await register(base, uniqueEmail('a'));
+    const b = await register(base, uniqueEmail('b'));
     const ha = { 'Content-Type': 'application/json', Authorization: `Bearer ${a.token}` };
     const hb = { 'Content-Type': 'application/json', Authorization: `Bearer ${b.token}` };
 

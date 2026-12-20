@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
 // 数据文件放在 backend/data/db.json，真实落盘，服务重启后数据仍在。
+// 可通过 DATA_FILE 环境变量覆盖（测试时用独立临时文件，避免相互干扰）。
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
+const DB_FILE = process.env.DATA_FILE || path.join(DATA_DIR, 'db.json');
 
 export function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
