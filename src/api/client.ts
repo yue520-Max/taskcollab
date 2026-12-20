@@ -1,9 +1,11 @@
 /**
  * 统一 API 客户端。
- * 后端地址通过环境变量 VITE_API_BASE 配置：
- *  - 默认：线上 Cloudflare Worker 后端（GitHub Pages 部署时直接用）
- *  - 本地开发：在项目根建 .env，写 VITE_API_BASE=http://localhost:3000
+ * - 优先请求线上 Cloudflare Worker 后端（VITE_API_BASE 可覆盖）。
+ * - 后端不可达时（如无代理环境访问 workers.dev 失败），自动切换到浏览器本地演示模式，
+ *   看板、登录、团队、任务 CRUD、AI 解析照常可用，数据存在 localStorage，刷新不丢。
  */
+import { localRequest } from './localStore';
+
 export const API_BASE = (import.meta.env.VITE_API_BASE || 'https://taskcollab-api.linyongqi2023.workers.dev').replace(/\/$/, '');
 
 export class ApiError extends Error {
@@ -14,7 +16,31 @@ export class ApiError extends Error {
   }
 }
 
+let offline = false;
+let healthChecked = false;
+
+/** 快速探测后端是否可达（2.5 秒超时），失败则进入离线演示模式 */
+async function checkHealth(): Promise<void> {
+  if (healthChecked) return;
+  healthChecked = true;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    try {
+      const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
+      offline = !res.ok;
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    offline = true;
+  }
+}
+
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  await checkHealth();
+  if (offline) return localRequest<T>(path, options);
+
   const token = localStorage.getItem('task-board.token');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -25,7 +51,9 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   try {
     res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   } catch {
-    throw new ApiError('无法连接服务器，请检查网络或后端是否已启动', 0);
+    // 请求途中后端失联，就地切离线模式重试
+    offline = true;
+    return localRequest<T>(path, options);
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
