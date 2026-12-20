@@ -5,7 +5,8 @@
 ## 线上地址
 
 - 前端看板：https://yue520-max.github.io/taskcollab/
-- 后端 API / 健康检查：部署后填写（见下方「部署」）
+- 后端 API：https://taskcollab-api.linyongqi2023.workers.dev
+- 健康检查：https://taskcollab-api.linyongqi2023.workers.dev/health → `{"status":"ok"}`
 - 源码仓库：https://github.com/yue520-Max/taskcollab
 
 ## 演示账号
@@ -20,7 +21,7 @@
 - **注册 / 登录**：邮箱密码，后端签发 Token，密码 scrypt 加盐存储
 - **任务 CRUD**：新建、推进 / 回退状态、修改优先级、删除
 - **数据隔离**：每个账号只能看到和操作自己的任务（后端按 userId 过滤）
-- **持久化**：任务与账号存于 `backend/data/db.json`，服务重启后数据仍在
+- **持久化**：线上存于 Cloudflare KV，本地存于 `backend/data/db.json`，服务重启后数据仍在
 - **AI 亮点功能**：新建任务时点「AI 智能建议」，自动生成摘要并推荐优先级
 - **错误处理**：统一 404 / 500 JSON 响应，前端有 404 页面
 - **输入校验**：邮箱格式、密码长度、任务标题非空、状态 / 优先级枚举校验
@@ -30,10 +31,10 @@
 | 层次 | 技术 |
 | --- | --- |
 | 前端 | React 18 + Vite + TypeScript + react-router-dom |
-| 后端 | Node.js + Express（`/api/auth`、`/api/tasks`、`/api/ai`、`/health`） |
-| 存储 | JSON 文件持久化（`backend/data/db.json`，含种子数据） |
-| 鉴权 | HMAC 签名 Token + scrypt 密码哈希 |
-| 部署 | 前端 GitHub Pages，后端 Node 托管平台 |
+| 后端 | 双实现：本地 Express（`/api/*`、`/health`）+ 线上 Cloudflare Worker（`worker/worker.js`，接口一致） |
+| 存储 | 本地 JSON 文件（`backend/data/db.json`）+ 线上 Cloudflare KV |
+| 鉴权 | HMAC 签名 Token + PBKDF2 加盐密码哈希 |
+| 部署 | 前端 GitHub Pages，后端 Cloudflare Workers |
 | CI/CD | GitHub Actions（install → test → build → deploy） |
 
 ## 本地运行
@@ -50,7 +51,7 @@ cd ..
 npm install
 npm run dev
 # 打开 http://localhost:5173/
-# 前端默认连 http://localhost:3000，可用 VITE_API_BASE 覆盖
+# 前端默认连线上后端；本地联调可在根目录建 .env 写 VITE_API_BASE=http://localhost:3000
 ```
 
 ## 测试
@@ -63,10 +64,12 @@ npm test        # 根目录，等价于 npm --prefix backend test
 
 ## 部署
 
-1. 后端部署到支持 Node 的平台（如 Render / Railway），启动命令 `npm start`，设置 `JWT_SECRET`。
-2. 在 GitHub 仓库 Settings → Secrets 添加 `VITE_API_BASE`，值为后端线上地址。
-3. push 到 master 触发 GitHub Actions：安装依赖 → 测试 → 构建（注入 `VITE_API_BASE`）→ 部署到 GitHub Pages。
+1. **后端**：Cloudflare Workers，`worker/worker.js` 用 Web Crypto + KV，无需绑卡。`wrangler deploy` 一键部署，地址见上方。
+2. **前端**：默认已指向线上 Worker 地址（见 `src/api/client.ts`），无需额外配置 Secrets。
+3. push 到 master 触发 GitHub Actions：安装依赖 → 测试 → 构建 → 部署到 GitHub Pages。
 4. 验证线上首页、登录、任务操作与 `/health`。
+
+> 本地 Express 与线上 Worker 接口契约一致，方便本地开发、线上无缝切换。
 
 ## 目录结构
 

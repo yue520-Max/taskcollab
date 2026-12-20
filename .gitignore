@@ -7,3 +7,4 @@ dist-ssr
 screenshots/
 .trae-html-share-packages/
 backend/data/
+.wrangler/

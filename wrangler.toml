@@ -1,0 +1,8 @@
+name = "taskcollab-api"
+main = "worker/worker.js"
+compatibility_date = "2026-01-01"
+
+# KV 命名空间 ID 在下一步创建后填入
+[[kv_namespaces]]
+binding = "DB"
+id = "e8521e148fcd4cb6ad19acac32b47bee"

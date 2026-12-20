@@ -1,10 +1,10 @@
 /**
  * 统一 API 客户端。
  * 后端地址通过环境变量 VITE_API_BASE 配置：
- *  - 本地开发：默认 http://localhost:3000
- *  - 线上部署：构建时注入线上后端地址
+ *  - 默认：线上 Cloudflare Worker 后端（GitHub Pages 部署时直接用）
+ *  - 本地开发：在项目根建 .env，写 VITE_API_BASE=http://localhost:3000
  */
-export const API_BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:3000').replace(/\/$/, '');
+export const API_BASE = (import.meta.env.VITE_API_BASE || 'https://taskcollab-api.linyongqi2023.workers.dev').replace(/\/$/, '');
 
 export class ApiError extends Error {
   status: number;
