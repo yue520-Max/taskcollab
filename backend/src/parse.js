@@ -12,28 +12,31 @@ function detectPriority(text) {
 }
 
 // 解析日期：今天/明天/后天/N天后/MM-DD/MM月DD日，返回 ISO 或 null
+// 统一按北京时间（UTC+8）解析，保证本地 Node 与线上 UTC 环境的 Worker 结果一致。
 function detectDueDate(text, now = Date.now()) {
-  const base = new Date(now);
-  base.setHours(18, 0, 0, 0);
+  const SHIFT = 8 * 3600000;
+  const toISO = (d) => new Date(d.getTime() - SHIFT).toISOString();
+  const base = new Date(now + SHIFT);
+  base.setUTCHours(18, 0, 0, 0);
   const day = (n) => {
     const d = new Date(base);
-    d.setDate(d.getDate() + n);
-    return d.toISOString();
+    d.setUTCDate(d.getUTCDate() + n);
+    return toISO(d);
   };
   const colonTime = text.match(/(\d{1,2})[:：](\d{2})/);
   const chineseTime = text.match(/(上午|下午|中午|晚上)?\s*(\d{1,2})\s*点(半|\s*(\d{1,2})\s*分?)?/);
   const applyTime = (d) => {
     if (colonTime) {
-      d.setHours(Math.min(23, +colonTime[1]), Math.min(59, +colonTime[2]), 0, 0);
+      d.setUTCHours(Math.min(23, +colonTime[1]), Math.min(59, +colonTime[2]), 0, 0);
     } else if (chineseTime) {
       let hh = +chineseTime[2];
       const period = chineseTime[1];
-      if (period === '下午' || period === '晚上') { if (hh < 12) hh += 12; }
+      if ((period === '下午' || period === '晚上') && hh < 12) hh += 12;
       if (period === '中午' && hh < 11) hh += 12;
       const mm = chineseTime[4] ? +chineseTime[4] : chineseTime[3] === '半' ? 30 : 0;
-      d.setHours(Math.min(23, hh), Math.min(59, mm), 0, 0);
+      d.setUTCHours(Math.min(23, hh), Math.min(59, mm), 0, 0);
     }
-    return d.toISOString();
+    return toISO(d);
   };
   if (/今天/.test(text)) return applyTime(new Date(base));
   if (/明天/.test(text)) return applyTime(new Date(base.getTime() + 86400000));
@@ -43,7 +46,7 @@ function detectDueDate(text, now = Date.now()) {
   const md = text.match(/(\d{1,2})\s*月?[-\/]\s*(\d{1,2})\s*日?/);
   if (md) {
     const d = new Date(base);
-    d.setMonth(parseInt(md[1], 10) - 1, parseInt(md[2], 10));
+    d.setUTCMonth(parseInt(md[1], 10) - 1, parseInt(md[2], 10));
     return applyTime(d);
   }
   return null;
