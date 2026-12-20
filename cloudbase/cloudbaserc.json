@@ -1,0 +1,13 @@
+{
+  "envId": "taskcollab-d3gyipaev3a753e68",
+  "functionRoot": "./functions",
+  "functions": [
+    {
+      "name": "api",
+      "runtime": "Nodejs24.11",
+      "handler": "index.main",
+      "memorySize": 1024,
+      "timeout": 30
+    }
+  ]
+}

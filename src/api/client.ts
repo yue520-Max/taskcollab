@@ -1,12 +1,12 @@
 /**
  * 统一 API 客户端。
- * - 优先请求线上 Cloudflare Worker 后端（VITE_API_BASE 可覆盖）。
- * - 后端不可达时（如无代理环境访问 workers.dev 失败），自动切换到浏览器本地演示模式，
- *   看板、登录、团队、任务 CRUD、AI 解析照常可用，数据存在 localStorage，刷新不丢。
+ * - 优先请求线上腾讯云 CloudBase 云函数后端（国内直连，VITE_API_BASE 可覆盖）。
+ * - 后端不可达时自动切换到浏览器本地演示模式作为兜底，
+ *   看板、登录、团队、任务 CRUD、AI 解析照常可用，数据存在 localStorage。
  */
 import { localRequest } from './localStore';
 
-export const API_BASE = (import.meta.env.VITE_API_BASE || 'https://taskcollab-api.linyongqi2023.workers.dev').replace(/\/$/, '');
+export const API_BASE = (import.meta.env.VITE_API_BASE || 'https://taskcollab-d3gyipaev3a753e68-1529254821.ap-shanghai.app.tcloudbase.com/taskcollab').replace(/\/$/, '');
 
 export class ApiError extends Error {
   status: number;

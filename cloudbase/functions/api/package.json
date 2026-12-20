@@ -1,0 +1,7 @@
+{
+  "name": "taskcollab-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TaskCollab 后端 API（CloudBase 云函数 + PostgreSQL REST）",
+  "main": "index.js"
+}

@@ -8,3 +8,10 @@ screenshots/
 .trae-html-share-packages/
 backend/data/
 .wrangler/
+# CloudBase 部署密钥与临时脚本（严禁提交）
+_key.json
+*.bak
+deploy-inline.sh
+deploy-with-key.sh
+setup-key.sh
+cloudbase/functions/api/node_modules/
