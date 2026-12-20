@@ -10,6 +10,10 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   summary?: string;
+  teamId: string;
+  assigneeId: string;
+  assigneeName: string;
+  dueDate: string | null;
   createdAt: string;
 }
 
@@ -19,6 +23,36 @@ export interface NewTaskInput {
   description?: string;
   priority: TaskPriority;
   status: TaskStatus;
+  teamId: string;
+  assigneeId?: string;
+  dueDate?: string | null;
+}
+
+/** 编辑任务：所有字段可选 */
+export interface TaskUpdate {
+  title?: string;
+  description?: string;
+  priority?: TaskPriority;
+  status?: TaskStatus;
+  assigneeId?: string;
+  dueDate?: string | null;
+}
+
+export interface TeamMember {
+  id: string;
+  email: string;
+  name: string;
+  role: 'owner' | 'member';
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  ownerId: string;
+  inviteCode: string;
+  memberCount: number;
+  createdAt: string;
+  members: TeamMember[];
 }
 
 export interface Session {
@@ -30,4 +64,15 @@ export interface AiSuggestion {
   summary: string;
   priority: TaskPriority;
   reason: string;
+}
+
+/** AI 群聊解析出的任务草稿 */
+export interface ParsedTask {
+  title: string;
+  description: string;
+  assigneeName: string;
+  assigneeId?: string;
+  dueDate: string | null;
+  priority: TaskPriority;
+  status: TaskStatus;
 }

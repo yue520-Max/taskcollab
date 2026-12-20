@@ -1,20 +1,35 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { NewTaskInput, TaskPriority, TaskStatus } from '../api/types';
+import type { NewTaskInput, Task, TaskPriority, TaskStatus, TeamMember } from '../api/types';
 import { suggestTask } from '../api/tasks';
 import { BOARD_COLUMNS, PRIORITY_LABELS, STATUS_LABELS } from './boardMeta';
 import './NewTaskModal.css';
 
 interface NewTaskModalProps {
   defaultStatus: TaskStatus;
+  teamId: string;
+  members: TeamMember[];
+  currentUserId: string;
+  editing?: Task | null;
   onClose: () => void;
-  onCreate: (input: NewTaskInput) => Promise<void>;
+  onSave: (input: NewTaskInput) => Promise<void>;
 }
 
-export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTaskModalProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [priority, setPriority] = useState<TaskPriority>('medium');
-  const [status, setStatus] = useState<TaskStatus>(defaultStatus);
+function toLocalInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export default function NewTaskModal({
+  defaultStatus, teamId, members, currentUserId, editing, onClose, onSave,
+}: NewTaskModalProps) {
+  const [title, setTitle] = useState(editing?.title || '');
+  const [description, setDescription] = useState(editing?.description || '');
+  const [priority, setPriority] = useState<TaskPriority>(editing?.priority || 'medium');
+  const [status, setStatus] = useState<TaskStatus>(editing?.status || defaultStatus);
+  const [assigneeId, setAssigneeId] = useState(editing?.assigneeId || currentUserId);
+  const [dueDate, setDueDate] = useState(toLocalInput(editing?.dueDate || null));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [aiHint, setAiHint] = useState('');
@@ -61,10 +76,13 @@ export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTa
     setError('');
     setSubmitting(true);
     try {
-      await onCreate({ title, description, priority, status });
+      await onSave({
+        title, description, priority, status, teamId, assigneeId,
+        dueDate: dueDate ? new Date(dueDate).toISOString() : null,
+      });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : '创建失败，请重试');
+      setError(err instanceof Error ? err.message : '保存失败，请重试');
       setSubmitting(false);
     }
   }
@@ -75,13 +93,13 @@ export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTa
         className="modal"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="new-task-title"
+        aria-labelledby="task-modal-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="modal__header">
           <div>
-            <h2 className="modal__title" id="new-task-title">
-              新建任务
+            <h2 className="modal__title" id="task-modal-title">
+              {editing ? '编辑任务' : '新建任务'}
             </h2>
             <p className="modal__subtitle">填写任务信息，保存后直接进入对应列</p>
           </div>
@@ -155,6 +173,33 @@ export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTa
             </label>
           </div>
 
+          <div className="modal__row">
+            <label className="field">
+              <span className="field__label">负责人</span>
+              <select
+                className="field__control"
+                value={assigneeId}
+                onChange={(event) => setAssigneeId(event.target.value)}
+              >
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}{m.id === currentUserId ? '（我）' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="field">
+              <span className="field__label">截止时间</span>
+              <input
+                className="field__control"
+                type="datetime-local"
+                value={dueDate}
+                onChange={(event) => setDueDate(event.target.value)}
+              />
+            </label>
+          </div>
+
           {error ? <p className="field__error">{error}</p> : null}
 
           <footer className="modal__footer">
@@ -162,7 +207,7 @@ export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTa
               取消
             </button>
             <button className="btn btn--primary" type="submit" disabled={submitting}>
-              {submitting ? '保存中…' : '创建任务'}
+              {submitting ? '保存中…' : editing ? '保存修改' : '创建任务'}
             </button>
           </footer>
         </form>

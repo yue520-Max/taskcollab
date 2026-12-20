@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
-import { getState, persist, hashPassword, verifyPassword } from '../db.js';
+import { getState, persist, hashPassword, verifyPassword, newId, inviteCode } from '../db.js';
 import { issueToken, requireAuth } from '../auth.js';
 
 const router = Router();
@@ -43,6 +43,11 @@ router.post('/register', (req, res) => {
     createdAt: new Date().toISOString(),
   };
   db.users.push(user);
+  // 注册后自动建一个个人团队，用户即为组长，注册完即可使用看板
+  db.teams.push({
+    id: newId('team'), name: `${user.name}的团队`, ownerId: user.id,
+    memberIds: [user.id], inviteCode: inviteCode(), createdAt: new Date().toISOString(),
+  });
   persist();
   res.status(201).json({
     token: issueToken(user),

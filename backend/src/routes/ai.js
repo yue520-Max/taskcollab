@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../auth.js';
+import { getState } from '../db.js';
+import { parseChat } from '../parse.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -37,6 +39,20 @@ router.post('/summarize', (req, res) => {
     return res.status(400).json({ error: '任务标题不能为空' });
   }
   res.json(summarize(String(title).trim(), String(description || '')));
+});
+
+// 亮点功能：粘贴群聊消息，自动抽取任务卡片（负责人/截止时间/优先级）
+router.post('/parse', (req, res) => {
+  const text = String(req.body?.text || '');
+  if (!text.trim()) return res.status(400).json({ error: '请粘贴群聊消息' });
+  const teamId = String(req.body?.teamId || '');
+  const db = getState();
+  const team = db.teams.find((t) => t.id === teamId && t.memberIds.includes(req.userId));
+  const members = team
+    ? team.memberIds.map((id) => db.users.find((u) => u.id === id)).filter(Boolean)
+    : [{ id: req.userId, name: req.body?.userName || '我' }];
+  const result = parseChat(text, members);
+  res.json(result);
 });
 
 export default router;

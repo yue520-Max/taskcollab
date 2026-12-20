@@ -132,3 +132,8 @@ select {
   filter: brightness(1.06);
   color: #fff;
 }
+
+.btn--sm {
+  padding: 5px 10px;
+  font-size: 12px;
+}

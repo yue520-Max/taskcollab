@@ -2,6 +2,7 @@ import express from 'express';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
 import tasksRouter from './routes/tasks.js';
+import teamsRouter from './routes/teams.js';
 import aiRouter from './routes/ai.js';
 import { notFound, errorHandler } from './errors.js';
 
@@ -20,6 +21,7 @@ export function createApp() {
   app.use(express.json());
   app.use(healthRouter);
   app.use('/api/auth', authRouter);
+  app.use('/api/teams', teamsRouter);
   app.use('/api/tasks', tasksRouter);
   app.use('/api/ai', aiRouter);
   app.use(notFound);
