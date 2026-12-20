@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { NewTaskInput, TaskPriority, TaskStatus } from '../api/types';
+import { BOARD_COLUMNS, PRIORITY_LABELS, STATUS_LABELS } from './boardMeta';
+import './NewTaskModal.css';
+
+interface NewTaskModalProps {
+  defaultStatus: TaskStatus;
+  onClose: () => void;
+  onCreate: (input: NewTaskInput) => Promise<void>;
+}
+
+export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTaskModalProps) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [status, setStatus] = useState<TaskStatus>(defaultStatus);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    titleRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!title.trim()) {
+      setError('任务标题不能为空');
+      titleRef.current?.focus();
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      await onCreate({ title, description, priority, status });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '创建失败，请重试');
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-task-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <header className="modal__header">
+          <div>
+            <h2 className="modal__title" id="new-task-title">
+              新建任务
+            </h2>
+            <p className="modal__subtitle">填写任务信息，保存后直接进入对应列</p>
+          </div>
+          <button className="modal__close" type="button" aria-label="关闭" onClick={onClose}>
+            ×
+          </button>
+        </header>
+
+        <form className="modal__form" onSubmit={handleSubmit}>
+          <label className="field">
+            <span className="field__label">标题 *</span>
+            <input
+              ref={titleRef}
+              className="field__control"
+              value={title}
+              maxLength={80}
+              placeholder="例如：联调任务列表接口"
+              onChange={(event) => {
+                setTitle(event.target.value);
+                if (error) setError('');
+              }}
+            />
+          </label>
+
+          <label className="field">
+            <span className="field__label">描述</span>
+            <textarea
+              className="field__control modal__textarea"
+              value={description}
+              maxLength={300}
+              rows={3}
+              placeholder="补充背景、验收标准等（可留空）"
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </label>
+
+          <div className="modal__row">
+            <label className="field">
+              <span className="field__label">优先级</span>
+              <select
+                className="field__control"
+                value={priority}
+                onChange={(event) => setPriority(event.target.value as TaskPriority)}
+              >
+                {(Object.keys(PRIORITY_LABELS) as TaskPriority[]).map((value) => (
+                  <option key={value} value={value}>
+                    {PRIORITY_LABELS[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="field">
+              <span className="field__label">状态</span>
+              <select
+                className="field__control"
+                value={status}
+                onChange={(event) => setStatus(event.target.value as TaskStatus)}
+              >
+                {BOARD_COLUMNS.map((column) => (
+                  <option key={column.status} value={column.status}>
+                    {STATUS_LABELS[column.status]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {error ? <p className="field__error">{error}</p> : null}
+
+          <footer className="modal__footer">
+            <button className="btn" type="button" onClick={onClose} disabled={submitting}>
+              取消
+            </button>
+            <button className="btn btn--primary" type="submit" disabled={submitting}>
+              {submitting ? '保存中…' : '创建任务'}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  );
+}
