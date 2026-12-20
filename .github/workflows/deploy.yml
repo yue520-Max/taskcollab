@@ -29,19 +29,12 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: |
+          npm install
+          npm --prefix backend install
 
       - name: Test
-        run: |
-          npm test 2>&1 | tee test-output.log
-          status=${PIPESTATUS[0]}
-          {
-            echo "### 测试输出"
-            echo '```'
-            cat test-output.log
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit $status
+        run: npm test
 
       - name: Build
         run: npm run build
