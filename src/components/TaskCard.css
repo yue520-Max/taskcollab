@@ -92,3 +92,9 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+.task-card__move--danger:hover:not(:disabled) {
+  background: #fdecea;
+  border-color: #d93025;
+  color: #d93025;
+}

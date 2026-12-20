@@ -1,0 +1,36 @@
+/**
+ * 统一 API 客户端。
+ * 后端地址通过环境变量 VITE_API_BASE 配置：
+ *  - 本地开发：默认 http://localhost:3000
+ *  - 线上部署：构建时注入线上后端地址
+ */
+export const API_BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:3000').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = localStorage.getItem('task-board.token');
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers as Record<string, string> | undefined),
+  };
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch {
+    throw new ApiError('无法连接服务器，请检查网络或后端是否已启动', 0);
+  }
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new ApiError(data.error || `请求失败（${res.status}）`, res.status);
+  }
+  return data as T;
+}

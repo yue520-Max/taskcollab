@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { NewTaskInput, TaskPriority, TaskStatus } from '../api/types';
+import { suggestTask } from '../api/tasks';
 import { BOARD_COLUMNS, PRIORITY_LABELS, STATUS_LABELS } from './boardMeta';
 import './NewTaskModal.css';
 
@@ -16,6 +17,8 @@ export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTa
   const [status, setStatus] = useState<TaskStatus>(defaultStatus);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [aiHint, setAiHint] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -26,6 +29,27 @@ export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTa
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  async function handleAiSuggest() {
+    if (!title.trim()) {
+      setError('请先填写标题，再让 AI 给出建议');
+      titleRef.current?.focus();
+      return;
+    }
+    setAiLoading(true);
+    setError('');
+    try {
+      const result = await suggestTask(title, description);
+      setPriority(result.priority);
+      if (!description.trim()) setDescription(result.summary);
+      setAiHint(`AI 建议：${PRIORITY_LABELS[result.priority]}优先级 · ${result.reason}`);
+    } catch (err) {
+      setAiHint('');
+      setError(err instanceof Error ? err.message : 'AI 建议获取失败');
+    } finally {
+      setAiLoading(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,6 +117,11 @@ export default function NewTaskModal({ defaultStatus, onClose, onCreate }: NewTa
               onChange={(event) => setDescription(event.target.value)}
             />
           </label>
+
+          <button className="btn btn--ai" type="button" onClick={handleAiSuggest} disabled={aiLoading}>
+            {aiLoading ? 'AI 分析中…' : '✦ AI 智能建议（摘要 + 优先级）'}
+          </button>
+          {aiHint ? <p className="modal__ai-hint">{aiHint}</p> : null}
 
           <div className="modal__row">
             <label className="field">

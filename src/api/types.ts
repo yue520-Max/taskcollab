@@ -9,6 +9,7 @@ export interface Task {
   description?: string;
   status: TaskStatus;
   priority: TaskPriority;
+  summary?: string;
   createdAt: string;
 }
 
@@ -22,5 +23,11 @@ export interface NewTaskInput {
 
 export interface Session {
   token: string;
-  username: string;
+  user: { id: string; email: string; name: string };
+}
+
+export interface AiSuggestion {
+  summary: string;
+  priority: TaskPriority;
+  reason: string;
 }

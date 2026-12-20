@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { getSession, login } from '../api/auth';
+import { getSession, login, register } from '../api/auth';
 import './LoginPage.css';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -16,13 +18,22 @@ export default function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('请输入正确的邮箱地址');
+      return;
+    }
+    if (password.length < 6) {
+      setError('密码至少 6 位');
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
-      await login(username, password);
+      if (mode === 'login') await login(email, password);
+      else await register(email, password, name);
       navigate('/board', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : '登录失败，请重试');
+      setError(err instanceof Error ? err.message : '操作失败，请重试');
       setSubmitting(false);
     }
   }
@@ -34,19 +45,31 @@ export default function LoginPage() {
           <span className="login__logo">TB</span>
           <span>Task Board</span>
         </div>
-        <h1 className="login__title">登录任务看板</h1>
+        <h1 className="login__title">{mode === 'login' ? '登录任务看板' : '注册新账号'}</h1>
         <p className="login__subtitle">用团队账号进入，管理你的待办、进行中与已完成任务。</p>
 
         <form className="login__form" onSubmit={handleSubmit}>
+          {mode === 'register' ? (
+            <label className="field">
+              <span className="field__label">姓名</span>
+              <input
+                className="field__control"
+                value={name}
+                placeholder="请输入姓名（可选）"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+          ) : null}
+
           <label className="field">
-            <span className="field__label">账号</span>
+            <span className="field__label">邮箱</span>
             <input
               className="field__control"
-              value={username}
-              autoComplete="username"
-              placeholder="请输入账号"
+              value={email}
+              autoComplete="email"
+              placeholder="请输入邮箱"
               onChange={(event) => {
-                setUsername(event.target.value);
+                setEmail(event.target.value);
                 if (error) setError('');
               }}
             />
@@ -58,8 +81,8 @@ export default function LoginPage() {
               className="field__control"
               type="password"
               value={password}
-              autoComplete="current-password"
-              placeholder="请输入密码"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              placeholder="请输入密码（至少 6 位）"
               onChange={(event) => {
                 setPassword(event.target.value);
                 if (error) setError('');
@@ -70,11 +93,20 @@ export default function LoginPage() {
           {error ? <p className="field__error">{error}</p> : null}
 
           <button className="btn btn--primary login__submit" type="submit" disabled={submitting}>
-            {submitting ? '登录中…' : '登录'}
+            {submitting ? '处理中…' : mode === 'login' ? '登录' : '注册并登录'}
           </button>
         </form>
 
-        <p className="login__hint">演示环境：任意非空账号密码均可登录</p>
+        <p className="login__hint">
+          {mode === 'login' ? '演示账号：demo@example.com / demo1234' : '注册后拥有独立的任务空间'}
+        </p>
+        <button
+          className="btn"
+          type="button"
+          onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
+        >
+          {mode === 'login' ? '没有账号？去注册' : '已有账号？去登录'}
+        </button>
       </section>
     </main>
   );

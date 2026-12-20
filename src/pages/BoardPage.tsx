@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getSession, logout } from '../api/auth';
-import { createTask, fetchTasks, updateTaskStatus } from '../api/tasks';
+import { createTask, deleteTask, fetchTasks, updateTaskStatus } from '../api/tasks';
 import type { NewTaskInput, Task, TaskStatus } from '../api/types';
 import { BOARD_COLUMNS } from '../components/boardMeta';
 import TaskColumn from '../components/TaskColumn';
@@ -54,6 +54,17 @@ export default function BoardPage() {
     }
   }
 
+  async function handleDelete(id: string) {
+    const snapshot = tasks;
+    setTasks((prev) => prev.filter((task) => task.id !== id));
+    try {
+      await deleteTask(id);
+    } catch (err) {
+      setTasks(snapshot);
+      setError(err instanceof Error ? err.message : '任务删除失败');
+    }
+  }
+
   function handleLogout() {
     logout();
     navigate('/', { replace: true });
@@ -70,7 +81,7 @@ export default function BoardPage() {
           </div>
         </div>
         <div className="board__actions">
-          <span className="board__user">{session?.username ?? '未登录'}</span>
+          <span className="board__user">{session?.user?.email ?? '未登录'}</span>
           <button className="btn btn--primary" type="button" onClick={() => setModalOpen(true)}>
             + 新建任务
           </button>
@@ -104,6 +115,7 @@ export default function BoardPage() {
                 column={column}
                 tasks={grouped[column.status]}
                 onMove={handleMove}
+                onDelete={handleDelete}
               />
             ))}
       </main>

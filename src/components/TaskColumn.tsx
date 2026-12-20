@@ -7,9 +7,10 @@ interface TaskColumnProps {
   column: BoardColumnMeta;
   tasks: Task[];
   onMove: (id: string, status: TaskStatus) => void;
+  onDelete: (id: string) => void;
 }
 
-export default function TaskColumn({ column, tasks, onMove }: TaskColumnProps) {
+export default function TaskColumn({ column, tasks, onMove, onDelete }: TaskColumnProps) {
   return (
     <section className={`task-column task-column--${column.status}`}>
       <header className="task-column__header">
@@ -25,7 +26,7 @@ export default function TaskColumn({ column, tasks, onMove }: TaskColumnProps) {
         {tasks.length === 0 ? (
           <p className="task-column__empty">暂无任务</p>
         ) : (
-          tasks.map((task) => <TaskCard key={task.id} task={task} onMove={onMove} />)
+          tasks.map((task) => <TaskCard key={task.id} task={task} onMove={onMove} onDelete={onDelete} />)
         )}
       </div>
     </section>

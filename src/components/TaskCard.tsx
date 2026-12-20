@@ -5,6 +5,7 @@ import './TaskCard.css';
 interface TaskCardProps {
   task: Task;
   onMove: (id: string, status: TaskStatus) => void;
+  onDelete: (id: string) => void;
 }
 
 const FLOW: TaskStatus[] = ['todo', 'doing', 'done'];
@@ -16,7 +17,7 @@ function formatDate(iso: string): string {
   ).padStart(2, '0')}`;
 }
 
-export default function TaskCard({ task, onMove }: TaskCardProps) {
+export default function TaskCard({ task, onMove, onDelete }: TaskCardProps) {
   const index = FLOW.indexOf(task.status);
   const prev = index > 0 ? FLOW[index - 1] : null;
   const next = index < FLOW.length - 1 ? FLOW[index + 1] : null;
@@ -49,6 +50,13 @@ export default function TaskCard({ task, onMove }: TaskCardProps) {
           onClick={() => next && onMove(task.id, next)}
         >
           推进 →
+        </button>
+        <button
+          className="task-card__move task-card__move--danger"
+          type="button"
+          onClick={() => onDelete(task.id)}
+        >
+          删除
         </button>
       </div>
     </article>
