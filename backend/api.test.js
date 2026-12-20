@@ -1,16 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-
-// 每个测试进程用独立临时数据文件，避免与真实数据或其他测试相互干扰。
-const TMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'taskboard-test-'));
-process.env.DATA_FILE = path.join(TMP_DIR, 'db.json');
-process.env.JWT_SECRET = 'test-secret';
-
-const { createApp } = await import('./src/app.js');
-const { summarize } = await import('./src/routes/ai.js');
+import { createApp } from './src/app.js';
+import { summarize } from './src/routes/ai.js';
 
 let seq = 0;
 const uniqueEmail = (prefix) => `${prefix}${Date.now()}-${seq++}@test.com`;
